@@ -59,18 +59,17 @@ This minimizes context usage while providing complete information when needed.
 3. The skill will automatically trigger when working with:
    - On-device AI features
    - Local LLM inference
+   - Vision Language Models (VLM) / on-device vision
    - RunAnywhere SDK integration
    - GGUF models or llama.cpp
    - Offline AI processing
+   - On-device speech processing (STT/TTS)
 
 ### From Source
 
 ```bash
-# Clone the repository
-git clone https://github.com/RunanywhereAI/runanywhere-skill.git
-
-# Install from directory
-claude-code install runanywhere-skill/
+# Clone into your Claude Code skills directory
+git clone https://github.com/RunanywhereAI/runanywhere-skill.git ~/.claude/skills/runanywhere-ai
 ```
 
 ## Structure
@@ -130,6 +129,36 @@ Claude:
 5. Provides complete implementation example
 ```
 
+### Example 4: Add VLM to a Web App
+
+```
+User: "Add on-device vision to my React web app"
+
+Claude:
+1. Reads web.md reference
+2. Shows 3-package npm install (@runanywhere/web, web-llamacpp, web-onnx)
+3. Sets up Vite config with copyWasmPlugin and COOP/COEP headers
+4. Creates VLM Web Worker with startVLMWorkerRuntime()
+5. Wires VLMWorkerBridge to RunAnywhere.setVLMLoader()
+6. Registers LFM2-VL 450M model (model + mmproj files)
+7. Shows VideoCapture for camera frames and VLMWorkerBridge.shared.process()
+```
+
+### Example 5: Deploy LLM with Streaming in the Browser
+
+```
+User: "Add an on-device chatbot to my web app"
+
+Claude:
+1. Reads web.md reference
+2. Installs 3-package Web SDK
+3. Configures bundler and cross-origin headers
+4. Registers LlamaCPP/ONNX backends and model catalog
+5. Downloads and loads LFM2 350M via ModelManager
+6. Uses TextGeneration.generateStream() with { stream, result, cancel }
+7. Renders tokens in real-time as they generate
+```
+
 ## Key Concepts Covered
 
 ### Quantization
@@ -150,7 +179,10 @@ Models are compressed using quantization:
 ### Memory Requirements
 
 Rule of thumb: Device RAM should be 2× model size
+- LFM2 350M (~250MB) → Need 500MB+ RAM
+- LFM2-VL 450M (~500MB) → Need 1GB+ RAM
 - SmolLM2 360M (~400MB) → Need 800MB+ RAM
+- LFM2 1.2B Tool (~800MB) → Need 1.5GB+ RAM
 - Llama 3.2 1B (~1GB) → Need 2GB+ RAM
 - Mistral 7B (~4GB) → Need 8GB+ RAM
 
