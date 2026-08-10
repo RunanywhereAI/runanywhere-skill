@@ -1,286 +1,135 @@
 # RunAnywhere AI Skill for Claude Code
 
-A comprehensive skill for integrating [RunAnywhere](https://github.com/RunanywhereAI/runanywhere-sdks) on-device AI into your applications across all supported platforms.
+A Claude Code skill for integrating [RunAnywhere](https://github.com/RunanywhereAI/runanywhere-sdks) on-device AI across the eight RunAnywhere SDKs.
 
-## Overview
+## What this skill covers
 
-This skill enables Claude Code to assist with integrating RunAnywhere's privacy-first, on-device AI capabilities into Swift (iOS/macOS), Kotlin (Android), Web (WebAssembly), React Native, and Flutter applications.
+RunAnywhere is eight SDKs over one C++ core (`runanywhere-commons`), reached through a stable C ABI. A capability registry routes each call to the best engine on the device, so the same app code lands on the Hexagon NPU, Apple Neural Engine, Metal, CUDA, WebGPU, or CPU without branching.
 
-### What is RunAnywhere?
+Capabilities the references document, all running locally: LLM generation with token streaming, vision language models, speech-to-text, text-to-speech, voice activity detection, the composed voice agent pipeline, embeddings, RAG, rerank, structured JSON output, tool calling, LoRA adapters, image generation (diffusion), diarization, and segmentation. Coverage differs per SDK, so `RunAnywhere.capabilities()` at runtime is the truth source for the installed build. Wake word is not supported on any SDK.
 
-RunAnywhere lets you add AI features to your app that run entirely on-device:
-- **LLM Text Generation** - Run LFM2, Llama, Mistral, Qwen, SmolLM locally via llama.cpp
-- **Vision Language Models (VLM)** - On-device visual understanding with camera/image input (iOS/Web)
-- **Speech-to-Text** - Whisper-based transcription
-- **Text-to-Speech** - Neural voice synthesis via Piper
-- **Voice Agent Pipeline** - Complete VAD → STT → LLM → TTS orchestration
-- **Tool Calling & Structured Output** - Function calling and JSON schema-guided generation
+Inference engines behind the registry: QHexRT (Snapdragon Hexagon NPU), MLX (Apple silicon), llama.cpp (Metal, CUDA, WebGPU, WASM, CPU), sherpa plus ONNX Runtime (speech and embeddings), Core ML (diffusion), Platform (Apple Foundation Models, system TTS), and an optional Cloud hybrid-STT engine. Everything is offline by default: the cloud STT cascade, the RunAnywhere Console control plane, and Connect LAN hosting are all opt-in.
 
-All processing happens locally—no cloud, no latency, no data leaves the device.
+## Platforms and published versions
 
-## Features
+All SDKs ship on one version line, currently **0.20.14**. Pin the core package and its backend packages to the same version.
 
-### Comprehensive Platform Coverage
+| Platform | Install | Latest published (2026-08-10) | Namespace API in that release | Reference |
+|---|---|---|---|---|
+| Swift (iOS 17.5+, macOS 14.5+) | SPM, `RunanywhereAI/runanywhere-sdks` | 0.20.14 | Yes | `references/swift.md` |
+| Kotlin (Android API 24+) | Maven Central, `io.github.sanchitmonga22:runanywhere-sdk` | 0.20.12 | No | `references/kotlin.md` |
+| Web (Chromium, Safari, Firefox) | npm, `@runanywhere/web` | 0.20.10 | No | `references/web.md` |
+| React Native (iOS, Android) | npm, `@runanywhere/core` | 0.20.10 | No | `references/react-native.md` |
+| Flutter (iOS, Android) | pub.dev, `runanywhere` | 0.20.10 | No | `references/flutter.md` |
+| rcli (macOS, Linux, Windows) | `brew install runanywhereai/tap/rcli` | 0.20.10 | No | `references/cli.md` |
+| Python (Windows, macOS, Linux) | source install only, not on PyPI | none | Yes (source tree) | `references/python.md` |
+| Electron (Windows x64, Linux x64) | build from source, unpublished preview | none | Yes (source tree) | SKILL.md |
 
--  **Swift (iOS/macOS)** - Complete integration guide with Swift Package Manager setup
--  **Kotlin (Android)** - Full Gradle configuration and usage examples
--  **Web (Browser)** - 3-package WebAssembly SDK with VLM, streaming, and Web Worker support
--  **React Native** - Cross-platform mobile integration
--  **Flutter** - Dart/Flutter implementation guide
+### The publish lag matters
 
-### Deep Integration Guidance
+PR #605 (merged 2026-08-07; v0.20.13 is the first tag containing it) made the namespace API canonical on every SDK: `RunAnywhere.llm`, `.models`, `.stt`, `.tts`, `.vlm`, `.vad`, `.voice`, and friends. The old flat verbs became deprecated forwarders or were deleted.
 
-- **Installation & Setup** - Platform-specific dependency management
-- **Model Selection** - Device-appropriate model recommendations with quantization guidance
-- **Complete API Reference** - All SDK methods with working code examples
-- **Error Handling** - Common issues and solutions for each platform
-- **Performance Optimization** - Memory management, streaming patterns, best practices
-- **Vision Language Models** - Camera-based VLM with Web Worker architecture (iOS/Web)
-- **Voice Agent Pipelines** - Complete STT → LLM → TTS workflows
+Only Swift installs that surface today. Kotlin, Web, React Native, Flutter, and the Homebrew rcli are all still serving pre-#605 artifacts, so an app pinned to the latest published version cannot call the namespace API yet. Each of those platform references teaches the namespace API as the canonical surface, carries a "Published version note" right after its install section, and ends with a "Deprecated surface" appendix documenting what actually compiles against today's published artifact. Re-check the registry before you write code: versions move.
 
-### Progressive Disclosure Design
+Two known-false claims in upstream docs, current as of 2026-08-10: the SDK README's `pip install runanywhere` (no such PyPI package), and the Kotlin README's 0.20.14 Maven coordinates (not on Maven Central yet).
 
-The skill uses a three-tier information architecture:
-1. **SKILL.md** - Core workflow and platform selection
-2. **Platform Guides** - Detailed references loaded on-demand (swift.md, kotlin.md, web.md, etc.)
-3. **Model Guide** - Model selection with LFM2, VLM, and quantization guidance
+## Installing this skill
 
-This minimizes context usage while providing complete information when needed.
+Claude Code discovers skills from directories on disk. There is no skill-install CLI subcommand.
 
-## Installation
-
-### For Claude Code Users
-
-1. Download the packaged skill: `runanywhere-ai.skill`
-2. Install via Claude Code CLI:
-   ```bash
-   claude-code install runanywhere-ai.skill
-   ```
-3. The skill will automatically trigger when working with:
-   - On-device AI features
-   - Local LLM inference
-   - Vision Language Models (VLM) / on-device vision
-   - RunAnywhere SDK integration
-   - GGUF models or llama.cpp
-   - Offline AI processing
-   - On-device speech processing (STT/TTS)
-
-### From Source
+Personal, available in every project:
 
 ```bash
-# Clone into your Claude Code skills directory
 git clone https://github.com/RunanywhereAI/runanywhere-skill.git ~/.claude/skills/runanywhere-ai
 ```
 
+Project-scoped, checked in with the repo that uses it:
+
+```bash
+git clone https://github.com/RunanywhereAI/runanywhere-skill.git .claude/skills/runanywhere-ai
+```
+
+Update in place with `git -C ~/.claude/skills/runanywhere-ai pull`. Start a new session afterwards so the skill is re-read.
+
+The directory name is the skill name, so keep it `runanywhere-ai`. Claude loads the skill on its own when a task involves on-device AI, local LLM inference, GGUF models, llama.cpp, VLM, on-device STT or TTS, offline or privacy-first AI, or the RunAnywhere SDK by name. You can also invoke it explicitly with `/runanywhere-ai`.
+
 ## Structure
 
-```
+```text
 runanywhere-ai/
-├── SKILL.md                          # Main skill file with core workflow
-├── references/                       # Platform-specific detailed guides
-│   ├── swift.md                     # iOS/macOS integration (781 lines)
-│   ├── kotlin.md                    # Android integration (573 lines)
-│   ├── web.md                       # Browser/WebAssembly guide (795 lines)
-│   ├── react-native.md              # React Native guide (743 lines)
-│   ├── flutter.md                   # Flutter guide (800 lines)
-│   └── models.md                    # Model selection guide (450 lines)
-└── README.md                        # This file
+├── SKILL.md                # Entry point: platform picker, core pattern, cross-platform quick reference
+├── README.md               # This file
+└── references/
+    ├── swift.md            # iOS and macOS, Swift Package Manager
+    ├── kotlin.md           # Android, Gradle
+    ├── web.md              # Browser WebAssembly, three-package npm install
+    ├── react-native.md     # iOS and Android via npm
+    ├── flutter.md          # iOS and Android via pub.dev
+    ├── python.md           # CPython, alpha, source install
+    ├── cli.md              # rcli terminal CLI, doubles as a cross-SDK smoke test
+    └── models.md           # Model registration shapes, catalogs, quantization, device sizing
 ```
 
-## Usage Examples
+Electron (preview, unpublished) and `runanywhere-commons` (the internal C++ core, not a consumer SDK) get a short section each in SKILL.md rather than a standalone reference.
 
-### Example 1: Integrate LLM into Swift iOS App
+Progressive disclosure: SKILL.md carries the workflow and the cross-platform API table, one platform reference loads on demand, and `models.md` loads when the question is which model to ship. Only the files a task needs enter context.
 
-```
-User: "Help me integrate RunAnywhere's LLM into my Swift iOS app"
+## How it is used
 
-Claude:
-1. Reads swift.md reference
-2. Provides Swift Package Manager setup
-3. Shows SDK initialization with LlamaCPP registration
-4. Demonstrates model download and loading
-5. Provides text generation examples
-6. Suggests streaming for better UX
-```
+| Ask | What the skill loads and does |
+|---|---|
+| "Add an on-device chatbot to my iOS app" | `swift.md`: SPM setup, `LlamaCPP.register()`, `RunAnywhere.models.download/load`, `RunAnywhere.llm.generateStream` with terminal-event metrics |
+| "Set up speech-to-text in React Native" | `react-native.md`: npm install, ONNX backend registration, `RunAnywhere.stt.transcribe` plus the live stream API, and the deprecated-surface note for the published 0.20.10 build |
+| "Build a voice assistant on Android" | `kotlin.md`: Gradle coordinates, backend registration, `RunAnywhere.voice.createSession(...)` then `session.start()` |
+| "Add on-device vision to my web app" | `web.md`: three-package install, COOP/COEP headers, model plus mmproj registration, `RunAnywhere.vlm.generate` |
+| "Which model fits a 4 GB Android phone?" | `models.md`: registration shapes, catalog families, quantization tiers, RAM rules of thumb |
+| "Is the model broken or is my code broken?" | `cli.md`: `rcli` shares the core and the model home with the desktop SDKs, so it isolates model faults from integration faults |
 
-### Example 2: Set Up Speech-to-Text in React Native
+## Accuracy and maintenance
 
-```
-User: "Set up speech-to-text in my React Native app"
+Every API name, signature, parameter default, enum case, and install coordinate in this skill was transcribed from SDK source at monorepo HEAD `89de67b` (the 0.20.14 line), cross-checked against the example apps, on 2026-08-10. Published artifact versions were checked live against SPM, Maven Central, npm, pub.dev, Homebrew, and PyPI on the same date.
 
-Claude:
-1. Reads react-native.md reference
-2. Shows npm installation for @runanywhere/core and @runanywhere/onnx
-3. Demonstrates ONNX module registration
-4. Shows Whisper model setup
-5. Provides transcription examples with progress tracking
-```
+Two sources are deliberately not trusted: the monorepo README (its Web quickstart still shows `completeServicesInitialization` and flat verbs that the v4 source contradicts) and the per-SDK README install lines flagged above. SDK source and the in-repo example apps win.
 
-### Example 3: Build Complete Voice Assistant on Android
+When the SDKs move, re-verify in this order:
 
-```
-User: "Build a voice assistant pipeline on Android"
+1. [Releases](https://github.com/RunanywhereAI/runanywhere-sdks/releases) for the current version line.
+2. The registries in the platform table above for what is actually installable.
+3. `sdk/runanywhere-commons/docs/PublicApi{Swift,Kotlin,Web,ReactNative,Flutter}.*` for the cross-SDK API surface snapshots.
+4. `RunAnywhere.capabilities()` at runtime for what the installed build can execute.
 
-Claude:
-1. Reads kotlin.md reference
-2. Shows Gradle dependencies for LlamaCPP and ONNX
-3. Demonstrates voice agent configuration
-4. Shows voice session handling with events
-5. Provides complete implementation example
-```
+## Example applications
 
-### Example 4: Add VLM to a Web App
+All in the monorepo, all at the current API surface:
 
-```
-User: "Add on-device vision to my React web app"
-
-Claude:
-1. Reads web.md reference
-2. Shows 3-package npm install (@runanywhere/web, web-llamacpp, web-onnx)
-3. Sets up Vite config with copyWasmPlugin and COOP/COEP headers
-4. Creates VLM Web Worker with startVLMWorkerRuntime()
-5. Wires VLMWorkerBridge to RunAnywhere.setVLMLoader()
-6. Registers LFM2-VL 450M model (model + mmproj files)
-7. Shows VideoCapture for camera frames and VLMWorkerBridge.shared.process()
-```
-
-### Example 5: Deploy LLM with Streaming in the Browser
-
-```
-User: "Add an on-device chatbot to my web app"
-
-Claude:
-1. Reads web.md reference
-2. Installs 3-package Web SDK
-3. Configures bundler and cross-origin headers
-4. Registers LlamaCPP/ONNX backends and model catalog
-5. Downloads and loads LFM2 350M via ModelManager
-6. Uses TextGeneration.generateStream() with { stream, result, cancel }
-7. Renders tokens in real-time as they generate
-```
-
-## Key Concepts Covered
-
-### Quantization
-
-Models are compressed using quantization:
-- **Q4_0**: Smallest size, fastest, lower quality (~3.5 bits/weight)
-- **Q5_K_M**: Balanced size and quality (~5.5 bits/weight)
-- **Q8_0**: Largest size, best quality, slower (~8 bits/weight)
-
-### Model Formats
-
-- **LLM**: GGUF format (via llama.cpp)
-- **VLM**: GGUF format (model + mmproj files)
-- **STT**: ONNX format (Whisper models)
-- **TTS**: ONNX format (Piper voices)
-- **VAD**: ONNX format (Silero VAD v5)
-
-### Memory Requirements
-
-Rule of thumb: Device RAM should be 2× model size
-- LFM2 350M (~250MB) → Need 500MB+ RAM
-- LFM2-VL 450M (~500MB) → Need 1GB+ RAM
-- SmolLM2 360M (~400MB) → Need 800MB+ RAM
-- LFM2 1.2B Tool (~800MB) → Need 1.5GB+ RAM
-- Llama 3.2 1B (~1GB) → Need 2GB+ RAM
-- Mistral 7B (~4GB) → Need 8GB+ RAM
-
-## Development & Testing
-
-### Skill Creation Process
-
-This skill was created following the [Claude Code Skill Creator](https://github.com/anthropics/claude-code/tree/main/skills/skill-creator) guidelines:
-
-1. **Understanding Phase** - Analyzed RunAnywhere SDKs across all platforms
-2. **Planning Phase** - Identified reusable resources (platform guides, model selection)
-3. **Implementation Phase** - Created comprehensive reference documentation
-4. **Validation Phase** - Audited all APIs against official RunAnywhere documentation
-5. **Iteration Phase** - Fixed discrepancies and removed misaligned components
-
-### Quality Assurance
-
-All API methods and code examples were verified against:
-- [Official RunAnywhere Repository](https://github.com/RunanywhereAI/runanywhere-sdks)
-- Platform-specific README files
-- CLAUDE.md repository guidelines
-
-**Corrections Made:**
-- Fixed Swift API method names (transcribe, synthesize, voice agent)
-- Removed misaligned download script (SDKs have built-in download)
-- Verified all platform APIs match official documentation
-
-## Accuracy & Maintenance
-
-### Source Documentation
-
-All information is derived from official sources:
-- [RunAnywhere GitHub Repository](https://github.com/RunanywhereAI/runanywhere-sdks)
-- [Swift SDK Documentation](https://docs.runanywhere.ai/swift/introduction)
-- [Kotlin SDK Documentation](https://docs.runanywhere.ai/kotlin/introduction)
-- [React Native Documentation](https://docs.runanywhere.ai/react-native/introduction)
-- [Flutter Documentation](https://docs.runanywhere.ai/flutter/introduction)
-
-### Keeping Up-to-Date
-
-As RunAnywhere SDKs evolve, this skill should be updated:
-1. Monitor [RunAnywhere Releases](https://github.com/RunanywhereAI/runanywhere-sdks/releases)
-2. Check for API changes in platform-specific READMEs
-3. Update reference files as needed
-4. Re-validate against official documentation
+- [iOS](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/ios/RunAnywhereAI)
+- [Android](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/android/RunAnywhereAI)
+- [Web](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/web/RunAnywhereAI)
+- [React Native](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/react-native/RunAnywhereAI)
+- [Flutter](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/flutter/RunAnywhereAI)
+- [Electron](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/electron/RunAnywhereAI)
+- [Python](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/python/RunAnywhereAI)
 
 ## Contributing
 
-Contributions are welcome! To improve this skill:
+Issues and pull requests: [RunanywhereAI/runanywhere-skill](https://github.com/RunanywhereAI/runanywhere-skill/issues).
 
-1. **Report Issues** - Found incorrect API usage? [Open an issue](https://github.com/RunanywhereAI/runanywhere-skill/issues)
-2. **Update Documentation** - SDK changed? Submit a pull request
-3. **Add Examples** - Have useful patterns? Share them
+Before submitting a change:
 
-### Validation Checklist
-
-Before submitting updates:
-- [ ] Verify APIs against [official RunAnywhere docs](https://github.com/RunanywhereAI/runanywhere-sdks)
-- [ ] Test code examples when possible
-- [ ] Keep platform guides under 1000 lines (progressive disclosure)
-- [ ] Maintain consistent formatting and structure
-- [ ] Update README.md if structure changes
-
-## License
-
-This skill is licensed under Apache 2.0, matching the RunAnywhere SDK license.
+- [ ] Transcribe every API name and signature from SDK source at a named commit, not from memory.
+- [ ] Cite the platform's published artifact version if the change touches install coordinates.
+- [ ] Keep the namespace API canonical and confine legacy verbs to the deprecated-surface appendix.
+- [ ] Check that every URL resolves.
+- [ ] Update this README if the file layout changes.
 
 ## Resources
 
-### Official RunAnywhere Resources
+- Website: [runanywhere.ai](https://runanywhere.ai)
+- Docs: [docs.runanywhere.ai](https://docs.runanywhere.ai) ([Swift](https://docs.runanywhere.ai/swift/introduction), [Kotlin](https://docs.runanywhere.ai/kotlin/introduction), [Flutter](https://docs.runanywhere.ai/flutter/introduction), [React Native](https://docs.runanywhere.ai/react-native/introduction))
+- SDK monorepo: [RunanywhereAI/runanywhere-sdks](https://github.com/RunanywhereAI/runanywhere-sdks)
+- Model bundles: [huggingface.co/runanywhere](https://huggingface.co/runanywhere)
+- Discord: [discord.gg/N359FBbDVd](https://discord.gg/N359FBbDVd)
 
-- **Website**: [runanywhere.ai](https://runanywhere.ai)
-- **Documentation**: [docs.runanywhere.ai](https://docs.runanywhere.ai)
-- **GitHub**: [github.com/RunanywhereAI/runanywhere-sdks](https://github.com/RunanywhereAI/runanywhere-sdks)
-- **Discord**: [discord.gg/N359FBbDVd](https://discord.gg/N359FBbDVd)
+## License
 
-### Example Applications
-
-- iOS: [examples/ios/RunAnywhereAI](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/ios/RunAnywhereAI)
-- Android: [examples/android/RunAnywhereAI](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/android/RunAnywhereAI)
-- Web: [web-starter-app](https://github.com/RunanywhereAI/web-starter-app) (Chat, Vision, Voice demo)
-- React Native: [examples/react-native/RunAnywhereAI](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/react-native/RunAnywhereAI)
-- Flutter: [examples/flutter/RunAnywhereAI](https://github.com/RunanywhereAI/runanywhere-sdks/tree/main/examples/flutter/RunAnywhereAI)
-
-### Claude Code Resources
-
-- **Skill Creator Guide**: [claude-code/skills/skill-creator](https://github.com/anthropics/claude-code/tree/main/skills/skill-creator)
-- **Claude Code Documentation**: [claude.ai/code](https://claude.ai/code)
-
-## Support
-
-For issues specific to this skill:
-- Open an issue on [GitHub Issues](https://github.com/RunanywhereAI/runanywhere-skill/issues)
-
-For RunAnywhere SDK questions:
-- Join [RunAnywhere Discord](https://discord.gg/N359FBbDVd)
-- Open an issue on [RunAnywhere GitHub](https://github.com/RunanywhereAI/runanywhere-sdks/issues)
-
----
-
-**Built with** ❤️ **using [Claude Code](https://claude.ai/code)**
+The RunAnywhere SDK ships under the [RunAnywhere License 1.0](https://github.com/RunanywhereAI/runanywhere-sdks/blob/main/LICENSE): an Apache 2.0 grant subject to the conditions in Part II, which limit free use for larger commercial organizations. This skill repository carries no separate license file.
